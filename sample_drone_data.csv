@@ -1,0 +1,4 @@
+drone_id,battery_percent,temperature_c,speed_mps,altitude_m
+AM-01,87,42,12.5,85
+AM-02,34,68,8.2,62
+AM-03,17,82,5.6,40
