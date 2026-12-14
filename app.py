@@ -152,15 +152,15 @@ st.markdown(
     .drone-icon {
         display: grid;
         place-items: center;
-        width: 42px;
-        height: 42px;
+        width: 58px;
+        height: 46px;
         color: #c9efff;
-        font-size: 1.15rem;
         border: 1px solid rgba(106, 211, 255, 0.25);
         border-radius: 13px;
         background: linear-gradient(145deg, rgba(47, 140, 191, 0.28), rgba(33, 75, 120, 0.28));
         box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 6px 15px rgba(0,0,0,0.16);
     }
+    .drone-icon svg { width: 52px; height: 36px; filter: drop-shadow(0 3px 4px rgba(61, 190, 255, 0.28)); }
     .drone-name { color: #f4f8ff; font-size: 1.08rem; font-weight: 700; }
     .drone-subtitle { color: var(--muted); font-size: 0.75rem; margin-top: 2px; }
     .status-pill {
@@ -260,6 +260,43 @@ drone_data["alerts"] = drone_data.apply(
     axis=1,
 )
 
+st.subheader("Simulated telemetry")
+st.caption("Battery aur temperature adjust karke live status aur alert rules test karein.")
+simulation_columns = st.columns(len(drone_data))
+for index, (_, drone) in enumerate(drone_data.iterrows()):
+    with simulation_columns[index]:
+        st.markdown(f"**{drone['drone_id']}**")
+        battery = st.slider(
+            "Battery (%)",
+            min_value=0,
+            max_value=100,
+            value=int(drone["battery_percent"]),
+            key=f"battery_{drone['drone_id']}",
+        )
+        temperature = st.slider(
+            "Temperature (°C)",
+            min_value=0,
+            max_value=120,
+            value=int(drone["temperature_c"]),
+            key=f"temperature_{drone['drone_id']}",
+        )
+        drone_data.loc[index, "battery_percent"] = battery
+        drone_data.loc[index, "temperature_c"] = temperature
+
+# Recalculate all derived values from the current slider readings.
+drone_data["health_score"] = drone_data.apply(
+    lambda row: get_health_score(row["battery_percent"], row["temperature_c"]),
+    axis=1,
+)
+drone_data["status"] = drone_data.apply(
+    lambda row: get_health_status(row["battery_percent"], row["temperature_c"]),
+    axis=1,
+)
+drone_data["alerts"] = drone_data.apply(
+    lambda row: get_alerts(row["battery_percent"], row["temperature_c"]),
+    axis=1,
+)
+
 warning_count = (drone_data["status"] == "Warning").sum()
 critical_count = (drone_data["status"] == "Critical").sum()
 
@@ -282,7 +319,20 @@ for card, (_, drone) in zip(cards, drone_data.iterrows()):
         f"""
         <div class="drone-card" style="--accent: {accent};">
             <div class="drone-head">
-                <div class="drone-icon">✦</div>
+                <div class="drone-icon">
+                    <svg viewBox="0 0 100 60" fill="none" aria-label="Quadcopter illustration">
+                        <g stroke="currentColor" stroke-width="4" stroke-linecap="round">
+                            <path d="M43 25 25 14M57 25 75 14M43 35 25 46M57 35 75 46"/>
+                            <ellipse cx="20" cy="11" rx="11" ry="5"/>
+                            <ellipse cx="80" cy="11" rx="11" ry="5"/>
+                            <ellipse cx="20" cy="49" rx="11" ry="5"/>
+                            <ellipse cx="80" cy="49" rx="11" ry="5"/>
+                        </g>
+                        <path d="M39 24q11-8 22 0l5 8-5 8q-11 8-22 0l-5-8z" fill="#28749d" stroke="currentColor" stroke-width="2.5"/>
+                        <circle cx="50" cy="32" r="4" fill="var(--accent)"/>
+                        <path d="M47 24 50 18l3 6" fill="currentColor"/>
+                    </svg>
+                </div>
                 <div>
                     <div class="drone-name">{drone['drone_id']}</div>
                     <div class="drone-subtitle">AUTONOMOUS UNIT</div>
